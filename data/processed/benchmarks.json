@@ -1,0 +1,34 @@
+{
+  "source": {
+    "dataset": "CMS Nursing Home Provider Information",
+    "datasetId": "4pq5-n9py",
+    "processingDate": "2026-07-01",
+    "url": "https://data.cms.gov/provider-data/dataset/4pq5-n9py"
+  },
+  "staffing": {
+    "metric": "Reported Total Nurse Staffing Hours per Resident per Day",
+    "method": "Unweighted mean across all facilities reporting the metric (facility-level, as CMS Care Compare presents it). Case-mix-adjusted HPRD exists but the reported figure answers the question as asked, without acuity adjustment.",
+    "nationalMean": 3.8614,
+    "n": 14273,
+    "missing": 420
+  },
+  "overallRating": {
+    "method": "Mean of the CMS Overall (five-star) Rating across rated facilities.",
+    "nationalMean": 2.9874,
+    "distribution": {
+      "1": 2978,
+      "2": 2987,
+      "3": 2842,
+      "4": 2748,
+      "5": 3006
+    },
+    "n": 14561,
+    "missing": 132
+  },
+  "occupancy": {
+    "method": "Bed-weighted: sum(Average Number of Residents per Day) / sum(Number of Certified Beds) across facilities reporting both. Certified beds may exceed beds actually in service, so this can understate operational occupancy.",
+    "bedWeightedRate": 0.8045,
+    "n": 14629,
+    "missing": 64
+  }
+}
