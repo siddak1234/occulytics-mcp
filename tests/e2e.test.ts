@@ -153,6 +153,10 @@ describe("rephrased-question robustness (beyond the five verbatim questions)", (
     const byCcn = await call<any>("find_facility", { query: ccn });
     expect(byCcn.data.facilities[0].name).toBe(byName.data.facilities[0].name);
 
+    // Clients legitimately send all-digit CCNs as JSON numbers — must coerce, not reject.
+    const numericCcn = await call<any>("find_facility", { query: Number(ccn) });
+    expect(numericCcn.data.facilities[0]?.ccn ?? "none").toBe(ccn);
+
     const missing = await call<any>("find_facility", { query: "Definitely Not A Real Facility ZZZ" });
     expect(missing.status).toBe("unsupported");
   });

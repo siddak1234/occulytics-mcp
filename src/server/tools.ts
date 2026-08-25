@@ -530,7 +530,11 @@ export function registerTools(server: McpServer, store: Store): void {
       description:
         "Look up individual CMS-certified nursing facilities by CCN (exact) or name fragment, optionally filtered by state. Returns full current metrics, the two-year metric history per snapshot, and — when the facility's chain or legal name maps back to one of Omega's known operators — that affiliation (which indicates the operator relationship, NOT proof that Omega owns the building). Use for drill-downs like 'tell me about their Dayton facility'.",
       inputSchema: {
-        query: z.string().min(2).describe("CCN (e.g. '365914') or part of a facility name (e.g. 'Maplewood Healthcare')"),
+        // coerce: clients legitimately send all-digit CCNs as JSON numbers
+        query: z.coerce
+          .string()
+          .min(2)
+          .describe("CCN (e.g. '365914') or part of a facility name (e.g. 'Maplewood Healthcare')"),
         state: z.string().length(2).optional().describe("Optional two-letter state filter"),
         limit: z.number().int().min(1).max(25).default(10),
       },

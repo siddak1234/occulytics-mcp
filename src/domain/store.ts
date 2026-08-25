@@ -115,7 +115,9 @@ export class Store {
   searchFacilities(query: string, state?: string): Facility[] {
     const q = query.trim();
     if (!q) return [];
-    const byCcn = this.byCcn.get(q);
+    // CCNs are 6 chars and may lead with zeros; numeric client input strips them.
+    const byCcn =
+      this.byCcn.get(q) ?? (/^\d{1,5}$/.test(q) ? this.byCcn.get(q.padStart(6, "0")) : undefined);
     if (byCcn) return state && byCcn.state !== state ? [] : [byCcn];
     const needle = q.toUpperCase();
     return this.cms.facilities
