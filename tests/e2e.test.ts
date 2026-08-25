@@ -25,6 +25,9 @@ async function call<T = Record<string, any>>(name: string, args: Record<string, 
   const envelope = result.structuredContent as unknown as Envelope<T>;
   expect(envelope, `tool ${name} returned no structuredContent`).toBeTruthy();
   expect(envelope.provenance.length, `tool ${name} must carry provenance`).toBeGreaterThan(0);
+  // Every envelope self-reports its estimated payload cost, honestly labeled.
+  expect(envelope.cost?.estTokens, `tool ${name} must stamp cost`).toBeGreaterThan(0);
+  expect(envelope.cost?.basis).toMatch(/estimate/i);
   return envelope;
 }
 

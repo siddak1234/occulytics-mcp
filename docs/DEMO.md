@@ -119,9 +119,12 @@ The tools are parametric, so variations beyond the five verbatim questions work 
   `method` field, with panel size and exclusion counts.
 - **What breaks if CMS renames columns again?** Ingestion fails loudly (header aliasing
   covered the 2024→2025 rename; unknown columns abort before writing artifacts).
-- **What does a question cost?** `npm run cost` prints per-question token estimates:
-  ~1–4k tokens per question, ~11.4k for the whole five-question session plus ~3.2k
-  one-time tool schemas. Compact text payloads + once-per-response caveats keep it lean.
+- **What does a question cost?** Two answers: every tool response self-reports a
+  `cost` block (chars + estimated tokens, labeled a chars/4 estimate — the server never
+  sees the client's real tokenizer), and `npm run cost` prints the per-question roll-up:
+  ~1–4k tokens per question, ~11.6k for the five-question session plus ~3.7k one-time
+  tool schemas. Ask the assistant "how many tokens did that answer cost?" live — it can
+  read the stamp straight off the payload.
 - **What's next?** CMS Ownership-file cross-walk to identify Omega-owned buildings
   facility-by-facility; UK CQC ingestion for Healthcare Homes; quarterly supplemental
   parsing for current operator mix.

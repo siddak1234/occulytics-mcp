@@ -92,7 +92,8 @@ Every tool returns:
   "status": "complete" | "partial" | "unsupported",   // brief's complete / uncertain / unsupported
   "data": { /* deterministic numbers & records, never prose */ },
   "caveats": [ /* why partial; staleness; method notes — computed, not decorative */ ],
-  "provenance": [ { "source", "asOf", "detail", "url" } ]
+  "provenance": [ { "source", "asOf", "detail", "url" } ],
+  "cost": { "chars", "estTokens", "basis" }   // self-reported payload size, labeled estimate
 }
 ```
 
@@ -203,11 +204,17 @@ Current measurements (committed artifacts):
 | Q5 exposure briefing | 2 | ~1.4k |
 | **Five-question session** | 8 | **~11.4k** (+ ~3.2k one-time schemas) |
 
+Every response also stamps its own `cost` block ({chars, estTokens, basis}) so the
+assistant can cite what an answer cost in context — labeled an estimate, because real
+tokenization happens client-side and the server never sees it (in Claude Code, `/cost`
+and `/context` remain the ground truth at session level).
+
 Two deliberate optimizations keep this lean (a 31% reduction vs the naive version,
 measured): the model-facing text mirror is compact JSON (pretty-print whitespace alone
 was ~26% of payload), and repeated methodology strings live once per response in the
 envelope caveats rather than on every trend block. Facility lists are paged; summaries
-are always full-population.
+are always full-population. The cost stamp itself adds ~21 tokens per response —
+measured, and worth it for the visibility.
 
 ## Data pipeline
 

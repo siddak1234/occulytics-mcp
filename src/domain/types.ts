@@ -20,6 +20,10 @@ export interface Envelope<T> {
   data: T;
   caveats: string[];
   provenance: Provenance[];
+  /** Self-reported payload cost, stamped by the server layer at response time.
+   * An ESTIMATE (compact-JSON chars ÷ 4): the server never sees the client's
+   * real tokenizer, so this is sizing guidance, not billing truth. */
+  cost?: { chars: number; estTokens: number; basis: string };
 }
 
 // --- CMS processed artifacts ------------------------------------------------

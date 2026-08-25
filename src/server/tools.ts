@@ -45,15 +45,24 @@ const envelopeOutputShape = {
   data: z.object({}).passthrough(),
   caveats: z.array(z.string()),
   provenance: z.array(provenanceSchema),
+  cost: z.object({ chars: z.number(), estTokens: z.number(), basis: z.string() }),
 };
 
 function respond<T extends object>(envelope: Envelope<T>) {
+  // Self-reported cost: measured on the payload before the cost block is added
+  // (the block itself adds ~15 tokens). An estimate — the server never sees the
+  // client's real tokenizer — labeled as such via `basis`.
+  const chars = JSON.stringify(envelope).length;
+  const stamped: Envelope<T> = {
+    ...envelope,
+    cost: { chars, estTokens: Math.round(chars / 4), basis: "chars/4 estimate, excl. this block" },
+  };
   return {
     // Compact JSON: the text block is what LLM clients feed the model, and
     // pretty-print whitespace measured ~26% of per-question token cost
     // (npm run cost). Humans get the same payload rendered via structuredContent.
-    content: [{ type: "text" as const, text: JSON.stringify(envelope) }],
-    structuredContent: envelope as unknown as Record<string, unknown>,
+    content: [{ type: "text" as const, text: JSON.stringify(stamped) }],
+    structuredContent: stamped as unknown as Record<string, unknown>,
   };
 }
 
