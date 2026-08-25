@@ -3,7 +3,7 @@
 ## Pre-demo checklist (do this before joining the call)
 
 ```bash
-npm install && npm run build && npm test   # all 41 green
+npm install && npm run build && npm test   # all 43 green
 npm run smoke                              # compiled server over real stdio: "SMOKE OK"
 npm run inspect                            # pre-launch the Inspector (npx may touch the network once)
 ```
@@ -34,19 +34,22 @@ Expected answer shape — the model should say **two dated things, not one**:
   (By operating leases only: Consulate, Maplewood, Saber, Agemo, CommuniCare — the
   response's `basisNote` explains, and that Ciena ranks #1 only because of its $670M
   mortgage book.)
-- "Actually runs" today (CMS chains, Jul 2026): CommuniCare 120, Saber 127, Genesis 185,
-  Ciena/Laurel 82, Nexion 53, Consulate-remnant 11 — vs the FY2020 10-K counts
-  (e.g. Consulate 80 → 11 after the LaVie bankruptcy).
+- "Actually runs" today, for the FY2020 top five themselves (CMS chains, Jul 2026):
+  Ciena/Laurel 82, Consulate-remnant 11 (was 80 — LaVie bankruptcy), Maplewood 0
+  (not CMS-coverable), Saber 127, Agemo→Signature 68 (low-confidence mapping).
+  Other mapped operators for context: CommuniCare 120, Genesis 185, Nexion 53.
 
 ### Q2 — "Across our top operators, what share of their facilities sit below the national average on nurse staffing hours per resident day?"
 
 Expected call: `operator_metrics` with ~5 operators.
 
 Expected: national mean 3.86 reported HPRD; per-operator shares — CommuniCare 92.5%,
-Saber 96.0%, Ciena 76.8%, Genesis 87.0%, Nexion 79.3%; **pooled (server-computed,
-578 unique facilities): 88.2% below the national average.** Caveats the model should
-relay: chains are supersets of Omega-leased facilities; Maplewood/Healthcare Homes can't
-be included and why.
+Saber 96.0%, Ciena 76.8%, Genesis 87.0%, Nexion 79.3%; **pooled (server-computed over
+the deduplicated union of these five, 567 facilities, 565 reporting): 497 below =
+88.0%.** Pooled staffing is nonetheless improving: 3.35 → 3.49 HPRD (panel 560).
+Caveats the model should relay: chains are supersets of Omega-leased facilities;
+Maplewood/Healthcare Homes can't be included and why. (Adding the 11-facility Consulate
+remnant shifts pooled to 88.2% of 578 — name six operators if you use that figure.)
 
 ### Q3 — "For our largest operator, what is the average CMS star rating across their facilities and which direction has it moved over the last two years?"
 
@@ -76,8 +79,8 @@ confidence, excludable by default), and states the certified-vs-in-service-beds 
 Expected calls: `portfolio_overview` (+ `resolve_operator` / `operator_concentration`).
 
 The model writes the paragraph; every fact in it should be traceable to tool output:
-≥10% of total investments (only operator above 10%); revenue share rising 5.4% → 5.2% →
-6.6% (2023–2025) with the $12.5M termination-fee note in 2023; 16 communities leased as
+≥10% of total investments (only operator above 10%); revenue share 5.4% (2023,
+depressed by a $12.5M termination-fee reduction) → 5.2% (2024) → 6.6% (2025); 16 communities leased as
 of FY2020; senior-living/ALF profile means zero CMS quality visibility — quality
 diligence must come from other channels. A good model will also note the vintage limits.
 

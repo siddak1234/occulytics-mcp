@@ -201,7 +201,7 @@ revenue}`. That's the design goal, demonstrated in two calls.
 | FY2025 disclosed | Maplewood ≥10% inv (6.6% rev) · CommuniCare 7.2% inv (10.3% rev) |
 | Mapped operator facilities | CommuniCare 120 · Saber 127 · Genesis 185 · Ciena 82 · HHC 72 · Agemo 68 · Nexion 53 · Consulate 11 |
 | CommuniCare quality | 3.05★ avg; 2.26→3.04 improved (panel 117); staffing 3.31→3.45 HPRD |
-| Pooled top-5 staffing | 88.2% of 578 facilities below national mean |
+| Pooled top-5 staffing | 88.0% below national mean (497/565 reporting; 567 facilities; incl. Consulate remnant: 88.2%/578) |
 | Portfolio proxy occupancy | 83.5% now; 83.1→83.7% improved (panel 646); covers 40.09% of FY2020 portfolio |
 | Tests / tools / deps | 43 / 9 (+1 resource) / 3 runtime |
 | Token cost | ~1–4k per question; ~11.6k five-question session + ~3.7k schemas (estimates) |
