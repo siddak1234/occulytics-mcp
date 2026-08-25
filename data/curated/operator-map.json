@@ -1,0 +1,85 @@
+{
+  "_readme": "Curated mapping from Omega 10-K operator names to CMS Provider Information chains. This is the honesty backbone of the server: every entry records HOW the match was made (method), how much to trust it (confidence), and what to disclose alongside any number computed through it (caveats). Entries with cmsMatch=null are operators whose facilities CANNOT be found in CMS nursing-home data — tools must return 'unsupported' for CMS metrics on them, with the recorded reason. Verified against NH_ProviderInfo_Jul2026.csv on 2026-08-24.",
+  "operators": [
+    {
+      "id": "maplewood",
+      "canonicalName": "Maplewood Real Estate Holdings, LLC",
+      "aliases": ["Maplewood", "Maplewood Senior Living"],
+      "cmsMatch": null,
+      "unmappableReason": "Maplewood operates assisted-living / memory-care senior living communities. ALFs are not CMS-certified nursing homes, so they do not appear in the CMS Provider Information file and have no star ratings or staffing HPRD. (The 10 facilities named 'Maplewood*' in CMS belong to unrelated owners in other states — verified individually.)",
+      "caveats": ["Omega's largest operator by investment (>=10%) has zero CMS nursing-home coverage; CMS-based metrics cannot describe it."]
+    },
+    {
+      "id": "communicare",
+      "canonicalName": "CommuniCare Health Services, Inc.",
+      "aliases": ["CommuniCare", "CommuniCare Family of Companies"],
+      "cmsMatch": { "method": "chain-exact", "confidence": "high", "chainName": "COMMUNICARE HEALTH" },
+      "caveats": ["CMS chain covers ALL CommuniCare-affiliated facilities (120 as of Jul 2026), not only those leased from Omega; Omega does not disclose which facilities it owns."]
+    },
+    {
+      "id": "consulate",
+      "canonicalName": "Consulate Health Care",
+      "aliases": ["Consulate", "LaVie Care Centers", "LaVie"],
+      "cmsMatch": { "method": "chain-exact", "confidence": "medium", "chainName": "CONSULATE HEALTH CARE/INDEPENDENCE LIVING CENTERS/NSPIRE HEALTHCARE/RAYDIANT HEALTH CARE" },
+      "caveats": ["Consulate restructured after 2020 (successor LaVie Care Centers filed bankruptcy in 2024; Omega recovered/re-leased many facilities). FY2020 10-K showed 80 leased facilities; the surviving CMS chain has ~11. Current-state metrics through this chain describe a remnant, not the FY2020 relationship."]
+    },
+    {
+      "id": "saber",
+      "canonicalName": "Saber Health Group",
+      "aliases": ["Saber"],
+      "cmsMatch": { "method": "chain-exact", "confidence": "high", "chainName": "SABER HEALTHCARE GROUP" },
+      "caveats": ["CMS chain covers all Saber-affiliated facilities (127 as of Jul 2026), a superset of those leased from Omega (49 in FY2020)."]
+    },
+    {
+      "id": "agemo",
+      "canonicalName": "Agemo Holdings LLC",
+      "aliases": ["Agemo", "Signature HealthCare"],
+      "cmsMatch": { "method": "curated-alias", "confidence": "low", "chainName": "SIGNATURE HEALTHCARE" },
+      "caveats": ["Agemo Holdings is the master-tenant holding entity created in Omega's 2018 restructuring of Signature HealthCare's leases. The link Agemo -> CMS chain 'SIGNATURE HEALTHCARE' comes from public restructuring history, not from either dataset. Treat metrics through this mapping as indicative only."]
+    },
+    {
+      "id": "genesis",
+      "canonicalName": "Genesis HealthCare",
+      "aliases": ["Genesis"],
+      "cmsMatch": { "method": "chain-exact", "confidence": "high", "chainName": "GENESIS HEALTHCARE" },
+      "caveats": ["CMS chain covers all Genesis-affiliated facilities (185 as of Jul 2026), far more than the 46 Omega leased in FY2020; Genesis exposure to Omega cannot be isolated facility-by-facility."]
+    },
+    {
+      "id": "nexion",
+      "canonicalName": "Nexion Health Inc.",
+      "aliases": ["Nexion"],
+      "cmsMatch": { "method": "chain-exact", "confidence": "high", "chainName": "NEXION HEALTH" },
+      "caveats": []
+    },
+    {
+      "id": "ciena",
+      "canonicalName": "Ciena Healthcare",
+      "aliases": ["Ciena", "Laurel Health Care", "Ciena Healthcare Management, Inc."],
+      "cmsMatch": { "method": "chain-exact", "confidence": "high", "chainName": "CIENA HEALTHCARE/LAUREL HEALTH CARE" },
+      "caveats": ["Omega's FY2020 exposure to Ciena was mostly via mortgage loans (46 mortgaged + 23 leased facilities); the FY2025 10-K still shows a $433.5M Michigan mortgage relationship with Ciena."]
+    },
+    {
+      "id": "healthcare-homes",
+      "canonicalName": "Healthcare Homes",
+      "aliases": ["Healthcare Homes Group"],
+      "cmsMatch": null,
+      "unmappableReason": "Healthcare Homes operates care homes in the United Kingdom. CMS data covers US-certified facilities only.",
+      "caveats": ["UK facilities (28.1% of Omega's owned facilities as of FY2025) are entirely outside CMS coverage."]
+    },
+    {
+      "id": "hhc",
+      "canonicalName": "Health and Hospital Corporation",
+      "aliases": ["Health and Hospital Corporation of Marion County", "HHC"],
+      "cmsMatch": { "method": "legal-name-pattern", "confidence": "medium", "legalNamePattern": "HEALTH AND HOSPITAL", "stateFilter": "IN" },
+      "caveats": ["HHC is the county-owned Indianapolis network; its facilities carry no distinct CMS chain of their own — they appear under the chain of their management company (American Senior Communities). Matched instead by legal business name within Indiana (72 facilities as of Jul 2026)."]
+    },
+    {
+      "id": "guardian",
+      "canonicalName": "Guardian LTC Management Inc.",
+      "aliases": ["Guardian Healthcare", "Guardian"],
+      "cmsMatch": null,
+      "unmappableReason": "No CMS chain corresponds to Guardian; Omega's FY2025 10-K records 2023 facility sales driven by the restructuring of its Guardian lease agreements, so the FY2020 mortgage relationship (9 facilities) largely no longer exists.",
+      "caveats": []
+    }
+  ]
+}

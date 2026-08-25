@@ -1,0 +1,107 @@
+{
+  "_readme": "Hand-transcribed facts from Omega Healthcare Investors (OHI) 10-K filings on SEC EDGAR. Every block carries its filing citation. Transcription is validated by tests/curated.test.ts (rows must sum to disclosed totals). Omega discontinued the full per-operator investment table after the FY2020 10-K, so operator-level data exists at two vintages with different completeness — tools must surface the vintage of whatever they return.",
+  "filings": {
+    "fy2025": {
+      "form": "10-K",
+      "fiscalYearEnd": "2025-12-31",
+      "filed": "2026-02-09",
+      "accession": "0000888491-26-000008",
+      "url": "https://www.sec.gov/Archives/edgar/data/888491/000088849126000008/ohi-20251231x10k.htm"
+    },
+    "fy2020": {
+      "form": "10-K",
+      "fiscalYearEnd": "2020-12-31",
+      "filed": "2021-02-22",
+      "accession": "0000888491-21-000006",
+      "url": "https://www.sec.gov/Archives/edgar/data/888491/000088849121000006/ohi-20201231x10k.htm"
+    }
+  },
+  "portfolioSummary": {
+    "asOf": "2025-12-31",
+    "citation": "FY2025 10-K, Item 1 'Portfolio and Investment Summary' and Note 13 'Concentration of Risk'",
+    "operatingFacilities": 1027,
+    "thirdPartyOperators": 89,
+    "locations": "42 U.S. states, Washington D.C., the U.K. and Jersey",
+    "netInvestmentApprox": "$10.5 billion (net of impairments and allowances)",
+    "investmentByType": {
+      "unit": "USD thousands, gross investment",
+      "rows": [
+        { "category": "Real estate assets — SNFs/Transitional care", "facilities": 577, "grossInvestment": 5732460, "pctOfInvestment": 48.0, "revenues": 170985, "pctOfRevenues": 54.6 },
+        { "category": "Real estate assets — Senior housing (ALF/ILF/CCRC/specialty)", "facilities": 359, "grossInvestment": 3900922, "pctOfInvestment": 32.7, "revenues": 95060, "pctOfRevenues": 30.4 },
+        { "category": "Mortgage loans — SNFs/Transitional care", "facilities": 47, "grossInvestment": 617322, "pctOfInvestment": 5.2, "revenues": 17687, "pctOfRevenues": 5.7 },
+        { "category": "Mortgage loans — Senior housing", "facilities": 44, "grossInvestment": 314294, "pctOfInvestment": 2.6, "revenues": 8825, "pctOfRevenues": 2.8 },
+        { "category": "Other real estate loans receivable", "facilities": null, "grossInvestment": 524169, "pctOfInvestment": 4.4, "revenues": 7533, "pctOfRevenues": 2.4 },
+        { "category": "Investments in unconsolidated entities", "facilities": 84, "grossInvestment": 414127, "pctOfInvestment": 3.5, "revenues": 2801, "pctOfRevenues": 0.9 },
+        { "category": "Assets held for sale", "facilities": 0, "grossInvestment": 4000, "pctOfInvestment": 0.0, "revenues": 0, "pctOfRevenues": 0.0 },
+        { "category": "Non-real estate loans receivable", "facilities": null, "grossInvestment": 430584, "pctOfInvestment": 3.6, "revenues": 10143, "pctOfRevenues": 3.2 }
+      ],
+      "totalFacilities": 1111,
+      "totalGrossInvestment": 11937878,
+      "totalRevenues": 313034
+    },
+    "facilityMix": {
+      "ownedOrLeased": { "SNF": 561, "ALF": 339, "ILF": 19, "specialty": 16, "CCRC": 1 },
+      "mortgaged": { "SNF": 47, "ALF": 42, "ILF": 2 }
+    },
+    "geographicConcentration": {
+      "citation": "FY2025 10-K, Note 13 — top three locations by real estate assets and mortgages (before accumulated depreciation and allowances)",
+      "top3": [
+        { "location": "United Kingdom", "pctOfRealEstate": 17.7 },
+        { "location": "Texas", "pctOfRealEstate": 8.5 },
+        { "location": "Indiana", "pctOfRealEstate": 6.0 }
+      ]
+    }
+  },
+  "operatorConcentrationCurrent": {
+    "asOf": "2025-12-31",
+    "citation": "FY2025 10-K, Note 13 'Concentration of Risk — Operator Concentration'",
+    "disclosureNote": "The FY2025 10-K names only operators above concentration thresholds. It does NOT contain a full operator ranking; Omega discontinued that table after the FY2020 10-K.",
+    "operators": [
+      {
+        "operator": "Maplewood Real Estate Holdings, LLC",
+        "operatorShort": "Maplewood",
+        "pctOfTotalInvestments": { "value": 10.0, "qualifier": "approximated or exceeded 10% at Dec 31, 2025 and 2024 (exact figure not disclosed)" },
+        "pctOfTotalRevenues": { "2025": 6.6, "2024": 5.2, "2023": 5.4 },
+        "notes": "2023 revenue reflects a $12.5M termination-fee-related reduction."
+      },
+      {
+        "operator": "CommuniCare Health Services, Inc.",
+        "operatorShort": "CommuniCare",
+        "pctOfTotalInvestments": { "value": 7.2, "qualifier": "approximately, at Dec 31, 2025" },
+        "pctOfTotalRevenues": { "2025": 10.3, "2024": 11.8, "2023": 11.7 },
+        "notes": "Only operator exceeding 10% of total revenues in 2025, 2024 and 2023."
+      }
+    ],
+    "largestByInvestment": "Maplewood",
+    "largestByRevenue": "CommuniCare"
+  },
+  "operatorInvestments": {
+    "asOf": "2020-12-31",
+    "citation": "FY2020 10-K, Item 2 'Properties' — property investment summary table",
+    "disclosureNote": "Last 10-K containing a per-operator investment table (top 10 named + 'Remaining Operators' aggregate; 69 operators total at the time). Percentages are computed from the disclosed dollar amounts; the filing itself reports dollars, beds and facility counts.",
+    "unit": "USD thousands, gross investment",
+    "operatingLeaseFacilities": [
+      { "operator": "Consulate Health Care", "beds": 8975, "facilities": 80, "investment": 939082 },
+      { "operator": "Maplewood Real Estate Holdings, LLC", "beds": 1306, "facilities": 16, "investment": 833633 },
+      { "operator": "Saber Health Group", "beds": 5561, "facilities": 49, "investment": 563229 },
+      { "operator": "Agemo Holdings LLC", "beds": 5982, "facilities": 55, "investment": 519749 },
+      { "operator": "CommuniCare Health Services, Inc.", "beds": 3945, "facilities": 32, "investment": 417701 },
+      { "operator": "Genesis HealthCare", "beds": 5241, "facilities": 46, "investment": 351196 },
+      { "operator": "Nexion Health Inc.", "beds": 4464, "facilities": 47, "investment": 326388 },
+      { "operator": "Ciena Healthcare", "beds": 2332, "facilities": 23, "investment": 321231 },
+      { "operator": "Healthcare Homes", "beds": 1985, "facilities": 39, "investment": 310607 },
+      { "operator": "Health and Hospital Corporation", "beds": 4606, "facilities": 44, "investment": 304698 },
+      { "operator": "Remaining Operators", "beds": 43295, "facilities": 451, "investment": 3814640 }
+    ],
+    "operatingLeaseSubtotal": { "beds": 87692, "facilities": 882, "investment": 8702154 },
+    "assetsHeldForSale": { "beds": 1834, "facilities": 22, "investment": 81452 },
+    "directFinancingLeases": { "beds": 83, "facilities": 1, "investment": 11458 },
+    "mortgages": [
+      { "operator": "Ciena Healthcare", "beds": 4653, "facilities": 46, "investment": 670015 },
+      { "operator": "Guardian LTC Management Inc.", "beds": 808, "facilities": 9, "investment": 112500 },
+      { "operator": "Remaining Operators", "beds": 712, "facilities": 7, "investment": 136043 }
+    ],
+    "mortgageSubtotal": { "beds": 6173, "facilities": 62, "investment": 918558 },
+    "total": { "beds": 95782, "facilities": 967, "investment": 9713622 }
+  }
+}
