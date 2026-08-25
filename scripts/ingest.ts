@@ -48,6 +48,10 @@ const SNAPSHOTS = [
 
 const CURRENT_SNAPSHOT_ID = "2026-07";
 const CURRENT_CACHE_FILE = "NH_ProviderInfo_Jul2026.csv";
+/** Stable landing page recorded as provenance for the current file. The resolved
+ * distribution URL is versioned and changes every monthly refresh, so recording it
+ * would make artifacts differ between cached and fresh ingest runs. */
+const DATASET_PAGE_URL = `https://data.cms.gov/provider-data/dataset/${DATASET_ID}`;
 
 // ---------------------------------------------------------------------------
 // Small RFC-4180 CSV parser (handles quoted fields, embedded commas/newlines).
@@ -107,7 +111,6 @@ const COLUMN_ALIASES: Record<string, string[]> = {
   city: ["City/Town", "Provider City"],
   ownershipType: ["Ownership Type"],
   chainName: ["Chain Name", "Affiliated Entity Name"],
-  chainId: ["Chain ID", "Affiliated Entity ID"],
   certifiedBeds: ["Number of Certified Beds"],
   avgResidentsPerDay: ["Average Number of Residents per Day"],
   avgResidentsFootnote: ["Average Number of Residents per Day Footnote"],
@@ -260,10 +263,8 @@ async function main() {
 
   console.log("[1/4] Current Provider Information file");
   const currentPath = join(RAW, CURRENT_CACHE_FILE);
-  let currentSourceUrl = "https://data.cms.gov/provider-data/dataset/4pq5-n9py";
   if (!existsSync(currentPath) || process.argv.includes("--force")) {
     const { url } = await resolveCurrentCsvUrl();
-    currentSourceUrl = url;
     await download(url, currentPath, "NH Provider Information (current)");
   } else {
     console.log("  cached: NH Provider Information (current)");
@@ -305,7 +306,7 @@ async function main() {
   historySnapshots.push({
     id: CURRENT_SNAPSHOT_ID,
     sourceFile: CURRENT_CACHE_FILE,
-    url: currentSourceUrl,
+    url: DATASET_PAGE_URL,
   });
   console.log(`  ${CURRENT_SNAPSHOT_ID}: ${nCurrent} rated facilities (current file)`);
 
@@ -325,7 +326,7 @@ async function main() {
       dataset: "CMS Nursing Home Provider Information",
       datasetId: DATASET_ID,
       processingDate,
-      url: "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+      url: DATASET_PAGE_URL,
     },
     staffing: {
       metric: "Reported Total Nurse Staffing Hours per Resident per Day",
@@ -397,7 +398,7 @@ async function main() {
         datasetId: DATASET_ID,
         sourceFile: CURRENT_CACHE_FILE,
         processingDate,
-        url: "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+        url: DATASET_PAGE_URL,
       },
       facilities,
     }),
