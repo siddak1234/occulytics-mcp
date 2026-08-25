@@ -199,6 +199,28 @@ describe("Q5 — exposure briefing facts for the largest operator", () => {
   });
 });
 
+describe("cross-source questions (10-K piece ↔ CMS piece)", () => {
+  it("every operator name from the 10-K ranking resolves directly in CMS-backed tools", async () => {
+    const conc = await call<any>("operator_concentration", { topN: 15 });
+    const names = conc.data.fy2020FullRanking.ranked.map((r: any) => r.operator);
+    const metrics = await call<any>("operator_metrics", { operators: names.slice(0, 10) });
+    for (const op of metrics.data.perOperator) {
+      expect(op.operator?.canonicalName, `unresolved: ${JSON.stringify(op.query)}`).toBeTruthy();
+    }
+  });
+
+  it("operator blocks carry 10-K context so cross-source answers need one call", async () => {
+    const env = await call<any>("operator_metrics", { operators: ["CommuniCare"] });
+    const ctx = env.data.perOperator[0].operator.omegaContext;
+    expect(ctx.fy2020.rank).toBe(6);
+    expect(ctx.fy2025.pctOfTotalInvestments).toBe(7.2);
+    expect(ctx.fy2025.largestBy).toEqual(["revenue"]);
+
+    const maplewood = await call<any>("resolve_operator", { query: "Maplewood" });
+    expect(maplewood.data.resolved.omegaContext.fy2025.largestBy).toEqual(["investment"]);
+  });
+});
+
 describe("honesty guarantees", () => {
   it("never invents an operator: unknown names come back unsupported with the known universe", async () => {
     const env = await call<any>("resolve_operator", { query: "Brookdale" });

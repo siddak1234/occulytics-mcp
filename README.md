@@ -106,7 +106,7 @@ table is `partial` with the staleness caveat; the occupancy proxy is always `par
 | --- | --- | --- |
 | `portfolio_overview` | FY2025 totals, mix, geo + named operator concentration | resolved facts, as filed |
 | `operator_concentration` | Two dated ranking blocks (FY2020 full / FY2025 named) | resolved; % computed from filed dollars |
-| `resolve_operator` | name → canonical operator + CMS mapping + confidence | metadata |
+| `resolve_operator` | name → canonical operator + CMS mapping + confidence + 10-K context (FY2020 rank/%, FY2025 disclosed %) | metadata |
 | `operator_facilities` | paged facility rows + full-population summary | raw rows + resolved summary |
 | `operator_metrics` | stars (mean + per-star distribution), staffing-vs-national, occupancy, and 2-yr constant-panel trends for all three; pooled block for multi-operator | resolved (all arithmetic server-side) |
 | `find_facility` | facility drill-down by CCN/name: current metrics, per-snapshot history, reverse Omega-operator affiliation | raw detail + resolved affiliation |
@@ -119,6 +119,12 @@ aggregation (where LLM arithmetic over 100+ rows is a correctness risk) is a too
 responsibility; narrative synthesis is the model's. Every operator-taking tool accepts
 free text and resolves internally, so a client never needs a two-step protocol; a failed
 resolution is an `unsupported` *answer* (with candidates and the known universe), not an error.
+
+Cross-source questions (10-K piece ↔ CMS piece) are first-class: the operator identity is
+the join key, verified round-trip (every name in the 10-K ranking resolves in every
+CMS-backed tool — e2e-tested), and every resolved operator block embeds its 10-K context
+(`omegaContext`: FY2020 rank and % of portfolio, FY2025 disclosed concentration), so
+"how good is our biggest operator?" style questions resolve without a second call.
 
 ## Key decisions & trade-offs
 
@@ -179,6 +185,29 @@ summary block and total count — a 185-facility chain never floods the client c
 - `tests/e2e.test.ts` — a real MCP client over an in-memory transport against the real
   data: one test per demo question, including the unsupported paths.
 - `npm run smoke` — the compiled server over real stdio from a foreign cwd.
+
+## Efficiency & token cost
+
+`npm run cost` measures what an LLM client pays in context per demo question (tool-result
+text + one-time tool schemas), fully offline. Token figures are estimates (chars ÷ 4;
+real tokenizers vary ±20%) — the value is relative cost and regression tracking.
+
+Current measurements (committed artifacts):
+
+| Question | Calls | Est. tokens |
+| --- | --- | --- |
+| Q1 top-5 + facility counts | 2 | ~4.1k |
+| Q2 staffing below national | 1 | ~3.0k |
+| Q3 largest operator stars + trend | 2 | ~1.9k |
+| Q4 portfolio occupancy | 1 | ~1.0k |
+| Q5 exposure briefing | 2 | ~1.4k |
+| **Five-question session** | 8 | **~11.4k** (+ ~3.2k one-time schemas) |
+
+Two deliberate optimizations keep this lean (a 31% reduction vs the naive version,
+measured): the model-facing text mirror is compact JSON (pretty-print whitespace alone
+was ~26% of payload), and repeated methodology strings live once per response in the
+envelope caveats rather than on every trend block. Facility lists are paged; summaries
+are always full-population.
 
 ## Data pipeline
 

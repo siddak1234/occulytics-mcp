@@ -196,8 +196,12 @@ export interface MetricTrend {
   direction: "improved" | "declined" | "flat" | null;
 }
 
+// Kept to one short sentence: this string repeats on every trend block in a
+// response (up to 18× for a multi-operator call), so verbosity here is a real
+// token cost. The full membership-bias explanation travels once per response
+// in the envelope caveats.
 const PANEL_METHOD =
-  "Constant panel: facilities attributed to the group today that report the metric in both endpoint snapshots. Chain membership is as-of the current file; historical membership is not published by CMS, so pre-membership values attribute to the current chain.";
+  "Constant panel: facilities reporting the metric in both endpoint snapshots; chain membership as of the current file.";
 
 /**
  * Shared constant-panel machinery. `higherIsBetter` decides which sign of delta

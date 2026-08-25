@@ -49,7 +49,10 @@ const envelopeOutputShape = {
 
 function respond<T extends object>(envelope: Envelope<T>) {
   return {
-    content: [{ type: "text" as const, text: JSON.stringify(envelope, null, 2) }],
+    // Compact JSON: the text block is what LLM clients feed the model, and
+    // pretty-print whitespace measured ~26% of per-question token cost
+    // (npm run cost). Humans get the same payload rendered via structuredContent.
+    content: [{ type: "text" as const, text: JSON.stringify(envelope) }],
     structuredContent: envelope as unknown as Record<string, unknown>,
   };
 }
@@ -91,6 +94,12 @@ interface ResolvedBlock {
   matchedVia: string;
   cmsMatch: OperatorMapEntry["cmsMatch"];
   unmappableReason?: string;
+  /** 10-K portfolio context, so cross-source questions ("quality of our biggest
+   * operator?") resolve in ONE call instead of concentration + metrics. */
+  omegaContext: {
+    fy2020: { rank: number; pctOfTotalPortfolio: number } | null;
+    fy2025: { pctOfTotalInvestments: number; qualifier: string; largestBy: string[] } | null;
+  };
 }
 
 function resolveBlock(store: Store, query: string): {
@@ -116,9 +125,41 @@ function resolveBlock(store: Store, query: string): {
       matchedVia: resolution.matchedVia,
       cmsMatch: e.cmsMatch,
       ...(e.unmappableReason ? { unmappableReason: e.unmappableReason } : {}),
+      omegaContext: omegaContextFor(store, e),
     },
     candidates: [],
   };
+}
+
+/** Static per-operator 10-K context, computed once at startup. */
+const omegaContextCache = new WeakMap<Store, Map<string, ResolvedBlock["omegaContext"]>>();
+
+function omegaContextFor(store: Store, entry: OperatorMapEntry): ResolvedBlock["omegaContext"] {
+  let cache = omegaContextCache.get(store);
+  if (!cache) {
+    cache = new Map();
+    const ranking = fy2020Ranking(store.omega);
+    const current = store.omega.operatorConcentrationCurrent;
+    for (const op of store.operatorMap) {
+      const idx = ranking.ranked.findIndex((r) => r.operator === op.canonicalName);
+      const disclosed = current.operators.find((o) => o.operator === op.canonicalName);
+      const largestBy: string[] = [];
+      if (disclosed?.operatorShort === current.largestByInvestment) largestBy.push("investment");
+      if (disclosed?.operatorShort === current.largestByRevenue) largestBy.push("revenue");
+      cache.set(op.id, {
+        fy2020: idx >= 0 ? { rank: idx + 1, pctOfTotalPortfolio: ranking.ranked[idx]!.pctOfTotalPortfolio } : null,
+        fy2025: disclosed
+          ? {
+              pctOfTotalInvestments: disclosed.pctOfTotalInvestments.value,
+              qualifier: disclosed.pctOfTotalInvestments.qualifier,
+              largestBy,
+            }
+          : null,
+      });
+    }
+    omegaContextCache.set(store, cache);
+  }
+  return cache.get(entry.id) ?? { fy2020: null, fy2025: null };
 }
 
 function knownOperators(store: Store) {
@@ -425,7 +466,7 @@ export function registerTools(server: McpServer, store: Store): void {
 
       caveats.add(SUPERSET_CAVEAT);
       caveats.add(
-        "Trends use a constant panel (facilities reporting the metric in both endpoint snapshots) with chain membership as of the current file — see each trend's 'method' field.",
+        "Trends use a constant panel (facilities reporting the metric in both endpoint snapshots). Chain membership is as-of the current file — CMS does not publish historical membership — so values from before a facility joined the chain attribute to it.",
       );
       const status: Status =
         mappedCount === 0 ? "unsupported" : mappedCount === operators.length ? "complete" : "partial";
