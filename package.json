@@ -1,0 +1,30 @@
+{
+  "name": "occulytics-mcp",
+  "version": "1.0.0",
+  "description": "MCP server answering healthcare-REIT portfolio questions from Omega Healthcare 10-K filings and CMS nursing-home data, with explicit provenance and completeness signaling.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/server/index.js",
+    "dev": "tsx src/server/index.ts",
+    "ingest": "tsx scripts/ingest.ts",
+    "test": "vitest run",
+    "smoke": "node scripts/stdio-smoke.mjs",
+    "inspect": "npx @modelcontextprotocol/inspector tsx src/server/index.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "fflate": "^0.8.2",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}
