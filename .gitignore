@@ -1,0 +1,30 @@
+# The take-home brief itself (kept locally, not published)
+docs/*.docx
+docs/take-home-brief.txt
+
+# Data files (large / re-downloadable from source)
+data/raw/
+data/*.csv
+data/*.zip
+data/*.htm
+data/*.html
+*.sqlite
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+
+# OS / editor
+.DS_Store
+.idea/
