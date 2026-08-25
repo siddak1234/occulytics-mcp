@@ -45,9 +45,19 @@ export interface CmsFacilitiesFile {
   facilities: Facility[];
 }
 
+/**
+ * Per-snapshot metric tuple, kept as a compact array to bound artifact size:
+ * [overallRating, totalNurseHprd, certifiedBeds, avgResidentsPerDay].
+ * Index via the SERIES constants.
+ */
+export type SnapshotMetrics = [number | null, number | null, number | null, number | null];
+
+export const SERIES = { RATING: 0, HPRD: 1, BEDS: 2, ADR: 3 } as const;
+
 export interface CmsHistoryFile {
   snapshots: { id: string; sourceFile: string; url: string }[];
-  ratings: Record<string, Record<string, number>>;
+  /** CCN → snapshot id → metric tuple. */
+  series: Record<string, Record<string, SnapshotMetrics>>;
 }
 
 export interface BenchmarksFile {

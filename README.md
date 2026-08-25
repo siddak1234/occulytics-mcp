@@ -16,7 +16,7 @@ Everything runs offline — the data artifacts are committed.
 ```bash
 npm install
 npm run build
-npm test          # 33 tests: curated-data checksums, domain units, full e2e over MCP
+npm test          # 41 tests: curated-data checksums, domain units, full e2e over MCP
 ```
 
 Try it in a UI (MCP Inspector opens in your browser):
@@ -71,7 +71,7 @@ data/curated/*.json    Hand-transcribed 10-K facts + operator→CMS map, per-fac
         │
 src/domain/            Pure, deterministic, unit-tested: store, resolve, metrics
         │
-src/server/            MCP wiring: 8 tools + 1 resource → envelope responses (stdio)
+src/server/            MCP wiring: 9 tools + 1 resource → envelope responses (stdio)
 ```
 
 - **`data/curated/omega-10k.json`** — FY2025 portfolio summary + concentration note,
@@ -108,8 +108,9 @@ table is `partial` with the staleness caveat; the occupancy proxy is always `par
 | `operator_concentration` | Two dated ranking blocks (FY2020 full / FY2025 named) | resolved; % computed from filed dollars |
 | `resolve_operator` | name → canonical operator + CMS mapping + confidence | metadata |
 | `operator_facilities` | paged facility rows + full-population summary | raw rows + resolved summary |
-| `operator_metrics` | stars, 2-yr trend, staffing-vs-national, occupancy; pooled block for multi-operator | resolved (all arithmetic server-side) |
-| `portfolio_occupancy` | proxy occupancy + coverage accounting | resolved, explicitly labeled proxy |
+| `operator_metrics` | stars (mean + per-star distribution), staffing-vs-national, occupancy, and 2-yr constant-panel trends for all three; pooled block for multi-operator | resolved (all arithmetic server-side) |
+| `find_facility` | facility drill-down by CCN/name: current metrics, per-snapshot history, reverse Omega-operator affiliation | raw detail + resolved affiliation |
+| `portfolio_occupancy` | proxy occupancy + 2-yr trend + coverage accounting | resolved, explicitly labeled proxy |
 | `national_benchmarks` | national staffing/star/occupancy references + methods | resolved |
 | `data_coverage` | sources, vintages, mappings, known gaps (also `coverage://data-sources` resource) | metadata |
 
@@ -212,7 +213,7 @@ docs/             PLAN.md (build plan + audit trail), DEMO.md (presentation scri
   (next: cross-walk the CMS Ownership file's property-company records).
 - Current-year operator ranking is inherently incomplete (disclosure stopped in FY2020);
   Omega's quarterly supplementals could narrow this but are outside the brief's sources.
-- Two-year trend uses two endpoint snapshots + midpoint; more monthly snapshots would
-  smooth it.
+- Trends (stars, staffing, occupancy) use two endpoint snapshots + a midpoint; more
+  monthly snapshots would smooth them.
 - UK facilities (17.7% of real estate) have no CMS-equivalent ingestion (CQC would be
   the analogous UK source).

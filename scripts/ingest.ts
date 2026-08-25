@@ -273,9 +273,19 @@ async function main() {
   const { facilities, processingDate } = projectFacilities(current);
   console.log(`  ${facilities.length} facilities, processing date ${processingDate}`);
 
-  console.log("[2/4] Archived snapshots for the star-rating trend");
+  console.log("[2/4] Archived snapshots for rating/staffing/occupancy trends");
+  // Per CCN and snapshot: [overallRating, totalNurseHprd, certifiedBeds, avgResidentsPerDay]
+  // — the compact tuple consumed via the SERIES constants in src/domain/types.ts.
+  type Tuple = [number | null, number | null, number | null, number | null];
   const historySnapshots: { id: string; sourceFile: string; url: string }[] = [];
-  const ratings = new Map<string, Record<string, number>>();
+  const series = new Map<string, Record<string, Tuple>>();
+  const record = (ccn: string, snapId: string, tuple: Tuple): boolean => {
+    if (tuple.every((v) => v === null)) return false;
+    let rec = series.get(ccn);
+    if (!rec) series.set(ccn, (rec = {}));
+    rec[snapId] = tuple;
+    return true;
+  };
   for (const snap of SNAPSHOTS) {
     const zipPath = join(RAW, snap.cacheFile);
     await download(snap.url, zipPath, snap.cacheFile);
@@ -283,32 +293,34 @@ async function main() {
     const t = loadTable(text, name);
     let n = 0;
     for (const row of t.rows) {
-      const rating = num(t.get(row, "overallRating"));
-      if (rating === null) continue;
-      const ccn = t.get(row, "ccn");
-      let rec = ratings.get(ccn);
-      if (!rec) ratings.set(ccn, (rec = {}));
-      rec[snap.id] = rating;
-      n++;
+      const kept = record(t.get(row, "ccn"), snap.id, [
+        num(t.get(row, "overallRating")),
+        num(t.get(row, "totalNurseHprd")),
+        num(t.get(row, "certifiedBeds")),
+        num(t.get(row, "avgResidentsPerDay")),
+      ]);
+      if (kept) n++;
     }
     historySnapshots.push({ id: snap.id, sourceFile: name, url: snap.url });
-    console.log(`  ${snap.id}: ${n} rated facilities (${name})`);
+    console.log(`  ${snap.id}: ${n} facilities with metrics (${name})`);
   }
   // Fold the current file in as the newest snapshot.
   let nCurrent = 0;
   for (const f of facilities) {
-    if (f.overallRating === null) continue;
-    let rec = ratings.get(f.ccn);
-    if (!rec) ratings.set(f.ccn, (rec = {}));
-    rec[CURRENT_SNAPSHOT_ID] = f.overallRating;
-    nCurrent++;
+    const kept = record(f.ccn, CURRENT_SNAPSHOT_ID, [
+      f.overallRating,
+      f.totalNurseHprd,
+      f.certifiedBeds,
+      f.avgResidentsPerDay,
+    ]);
+    if (kept) nCurrent++;
   }
   historySnapshots.push({
     id: CURRENT_SNAPSHOT_ID,
     sourceFile: CURRENT_CACHE_FILE,
     url: DATASET_PAGE_URL,
   });
-  console.log(`  ${CURRENT_SNAPSHOT_ID}: ${nCurrent} rated facilities (current file)`);
+  console.log(`  ${CURRENT_SNAPSHOT_ID}: ${nCurrent} facilities with metrics (current file)`);
 
   console.log("[3/4] National benchmarks");
   const staffed = facilities.filter((f) => f.totalNurseHprd !== null);
@@ -405,7 +417,7 @@ async function main() {
   );
   writeFileSync(
     join(OUT, "cms-history.json"),
-    JSON.stringify({ snapshots: historySnapshots, ratings: Object.fromEntries(ratings) }),
+    JSON.stringify({ snapshots: historySnapshots, series: Object.fromEntries(series) }),
   );
   writeFileSync(join(OUT, "benchmarks.json"), JSON.stringify(benchmarks, null, 2));
   console.log(`Done. Wrote 3 artifacts to ${OUT}`);

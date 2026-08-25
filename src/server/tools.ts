@@ -19,10 +19,13 @@ import {
   aggregateFacilities,
   fy2020Ranking,
   occupancyOf,
+  occupancyTrend,
   staffingBelowBenchmark,
+  staffingTrend,
   starTrend,
   uniqueByCcn,
 } from "../domain/metrics.js";
+import { SERIES } from "../domain/types.js";
 import { resolveOperator } from "../domain/resolve.js";
 import type { Envelope, Facility, OperatorMapEntry, Provenance, Status } from "../domain/types.js";
 
@@ -343,7 +346,7 @@ export function registerTools(server: McpServer, store: Store): void {
     {
       title: "Operator quality/staffing/occupancy metrics",
       description:
-        "Deterministic CMS metrics for one or more operators (1–10, free-text names): average star rating, two-year star-rating trend (constant-panel, Jul 2024 → Jul 2026), share of facilities below the national average on reported nurse staffing hours per resident day, and bed-weighted occupancy. When multiple operators are given, a server-computed pooled block (union of facilities, deduplicated) is included — do not sum per-operator numbers yourself. Operators without CMS coverage are reported as unsupported with the reason, never silently dropped.",
+        "Deterministic CMS metrics for one or more operators (1–10, free-text names): average star rating with per-star distribution, share of facilities below the national average on reported nurse staffing hours per resident day, bed-weighted occupancy, and two-year constant-panel trends (Jul 2024 → Jul 2026) for star rating, staffing HPRD, and occupancy. When multiple operators are given, a server-computed pooled block (union of facilities, deduplicated) is included — do not sum per-operator numbers yourself. Operators without CMS coverage are reported as unsupported with the reason, never silently dropped.",
       inputSchema: {
         operators: z
           .array(z.string().min(1))
@@ -382,16 +385,17 @@ export function registerTools(server: McpServer, store: Store): void {
           continue;
         }
         const facilities = store.facilitiesForOperator(entry);
-        const trend = starTrend(facilities, store.history);
         perOperator.push({
           operator: block,
           status: "complete" as Status,
           confidence: entry.cmsMatch.confidence,
           facilityCount: facilities.length,
           starRating: aggregateFacilities(facilities).starRating,
-          starTrend: trend,
+          starTrend: starTrend(facilities, store.history),
           staffingVsNational: staffingBelowBenchmark(facilities, store.benchmarks.staffing.nationalMean),
+          staffingTrend: staffingTrend(facilities, store.history),
           occupancy: occupancyOf(facilities),
+          occupancyTrend: occupancyTrend(facilities, store.history),
           operatorCaveats: entry.caveats,
         });
         mappedFacilityGroups.push(facilities);
@@ -411,14 +415,17 @@ export function registerTools(server: McpServer, store: Store): void {
           operatorsIncluded: mappedNames,
           facilityCount: union.length,
           starRating: aggregateFacilities(union).starRating,
+          starTrend: starTrend(union, store.history),
           staffingVsNational: staffingBelowBenchmark(union, store.benchmarks.staffing.nationalMean),
+          staffingTrend: staffingTrend(union, store.history),
           occupancy: occupancyOf(union),
+          occupancyTrend: occupancyTrend(union, store.history),
         };
       }
 
       caveats.add(SUPERSET_CAVEAT);
       caveats.add(
-        "Star trend uses a constant panel (facilities with ratings in both endpoint snapshots) with chain membership as of the current file — see each trend's 'method' field.",
+        "Trends use a constant panel (facilities reporting the metric in both endpoint snapshots) with chain membership as of the current file — see each trend's 'method' field.",
       );
       const status: Status =
         mappedCount === 0 ? "unsupported" : mappedCount === operators.length ? "complete" : "partial";
@@ -491,6 +498,7 @@ export function registerTools(server: McpServer, store: Store): void {
         status: "partial",
         data: {
           proxyOccupancy: occupancy,
+          proxyOccupancyTrend: occupancyTrend(union, store.history),
           nationalBenchmark: store.benchmarks.occupancy,
           coverage: {
             includedOperators: included.map((e) => ({
@@ -516,6 +524,87 @@ export function registerTools(server: McpServer, store: Store): void {
 
   // 7 ─────────────────────────────────────────────────────────────────────────
   server.registerTool(
+    "find_facility",
+    {
+      title: "Find a specific facility",
+      description:
+        "Look up individual CMS-certified nursing facilities by CCN (exact) or name fragment, optionally filtered by state. Returns full current metrics, the two-year metric history per snapshot, and — when the facility's chain or legal name maps back to one of Omega's known operators — that affiliation (which indicates the operator relationship, NOT proof that Omega owns the building). Use for drill-downs like 'tell me about their Dayton facility'.",
+      inputSchema: {
+        query: z.string().min(2).describe("CCN (e.g. '365914') or part of a facility name (e.g. 'Maplewood Healthcare')"),
+        state: z.string().length(2).optional().describe("Optional two-letter state filter"),
+        limit: z.number().int().min(1).max(25).default(10),
+      },
+      outputSchema: envelopeOutputShape,
+      annotations,
+    },
+    async ({ query, state, limit }) => {
+      const matches = store.searchFacilities(query, state?.toUpperCase());
+      if (matches.length === 0) {
+        return respond({
+          status: "unsupported",
+          data: { query, stateFilter: state?.toUpperCase() ?? null, totalMatches: 0, facilities: [] },
+          caveats: [
+            `No CMS-certified nursing facility matches '${query}'${state ? ` in ${state.toUpperCase()}` : ""}. Note the CMS file covers US nursing homes only — assisted-living/senior-living communities and UK care homes are outside it.`,
+          ],
+          provenance: [provCms(store)],
+        });
+      }
+      const page = matches.slice(0, limit);
+      const snapshotIds = store.history.snapshots.map((s) => s.id);
+      const facilities = page.map((f) => {
+        const operator = store.operatorForFacility(f);
+        const history: Record<string, object | null> = {};
+        for (const id of snapshotIds) {
+          const rec = store.history.series[f.ccn]?.[id];
+          history[id] = rec
+            ? {
+                overallRating: rec[SERIES.RATING],
+                totalNurseHprd: rec[SERIES.HPRD],
+                certifiedBeds: rec[SERIES.BEDS],
+                avgResidentsPerDay: rec[SERIES.ADR],
+              }
+            : null;
+        }
+        return {
+          ...f,
+          occupancy:
+            f.certifiedBeds && f.avgResidentsPerDay !== null
+              ? Math.round((f.avgResidentsPerDay / f.certifiedBeds) * 10000) / 10000
+              : null,
+          omegaOperator: operator
+            ? {
+                id: operator.id,
+                canonicalName: operator.canonicalName,
+                matchMethod: operator.cmsMatch!.method,
+                confidence: operator.cmsMatch!.confidence,
+              }
+            : null,
+          history,
+        };
+      });
+      const caveats = [
+        "omegaOperator indicates chain/legal-name affiliation with a known Omega operator — it does NOT establish that Omega owns this building (Omega's facility-level portfolio is not public).",
+      ];
+      if (matches.length > page.length) {
+        caveats.push(`Showing ${page.length} of ${matches.length} matches — narrow with 'state' or a longer name fragment.`);
+      }
+      return respond({
+        status: "complete",
+        data: {
+          query,
+          stateFilter: state?.toUpperCase() ?? null,
+          totalMatches: matches.length,
+          returnedCount: page.length,
+          facilities,
+        },
+        caveats,
+        provenance: [provCms(store), provCmsHistory(store)],
+      });
+    },
+  );
+
+  // 8 ─────────────────────────────────────────────────────────────────────────
+  server.registerTool(
     "national_benchmarks",
     {
       title: "National CMS benchmarks",
@@ -534,7 +623,7 @@ export function registerTools(server: McpServer, store: Store): void {
       }),
   );
 
-  // 8 ─────────────────────────────────────────────────────────────────────────
+  // 9 ─────────────────────────────────────────────────────────────────────────
   server.registerTool(
     "data_coverage",
     {
@@ -592,7 +681,7 @@ export function coverageEnvelope(store: Store): Envelope<Record<string, unknown>
         "Omega's facility-level portfolio is not public: no 10-K lists its facilities, so 'our facilities' questions are answered via operator chains (a superset) and labeled as proxies.",
         "No full CURRENT operator ranking exists — last complete table is FY2020.",
         "UK facilities (17.7% of real estate) and senior-living communities (Maplewood, ≥10% of investments) have no CMS nursing-home coverage.",
-        "CMS chain membership is current-only; the star trend attributes a facility's past ratings to its current chain.",
+        "CMS chain membership is current-only; trends attribute a facility's past metrics to its current chain.",
         "CMS suppresses some facility metrics (footnoted); suppressed values are excluded and counted in 'missing' fields.",
       ],
     },

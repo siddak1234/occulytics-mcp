@@ -3,7 +3,7 @@
 ## Pre-demo checklist (do this before joining the call)
 
 ```bash
-npm install && npm run build && npm test   # all 33 green
+npm install && npm run build && npm test   # all 41 green
 npm run smoke                              # compiled server over real stdio: "SMOKE OK"
 npm run inspect                            # pre-launch the Inspector (npx may touch the network once)
 ```
@@ -80,6 +80,25 @@ The model writes the paragraph; every fact in it should be traceable to tool out
 6.6% (2023–2025) with the $12.5M termination-fee note in 2023; 16 communities leased as
 of FY2020; senior-living/ALF profile means zero CMS quality visibility — quality
 diligence must come from other channels. A good model will also note the vintage limits.
+
+## Bonus moves for Q&A (rephrased-question robustness)
+
+The tools are parametric, so variations beyond the five verbatim questions work live:
+
+- *"Rank ALL our operators by quality"* → one `operator_metrics` call with all 8
+  CMS-mapped operators: Nexion 2.33 ← weakest | Genesis 2.37 | Consulate 2.73 |
+  Ciena 2.80 | Saber 2.91 | CommuniCare 3.05 | Agemo 3.10 | HHC 3.86 ← strongest.
+- *"How many of Genesis's facilities are 1-star?"* → per-star distribution:
+  54 / 50 / 41 / 25 / 10 (1★→5★) of 180 rated.
+- *"Is CommuniCare's staffing getting better?"* → staffing trend 3.31 → 3.45 HPRD
+  (improved, panel 119); occupancy 86.0% → 86.1% (flat).
+- *"Is portfolio occupancy improving?"* → proxy trend 83.1% → 83.7% (improved,
+  panel 646 facilities).
+- *"Tell me about their Maplewood facility in West Virginia"* → `find_facility`
+  resolves the name-collision trap correctly: MAPLEWOOD HEALTHCARE CENTER
+  (Bridgeport, WV) is a **CommuniCare**-chain building (4★, rating 2→4 since 2024),
+  unrelated to Maplewood Senior Living — with the caveat that chain affiliation
+  ≠ proof of Omega ownership.
 
 ## Q&A crib notes
 

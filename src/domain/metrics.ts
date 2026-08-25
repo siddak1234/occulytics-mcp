@@ -3,6 +3,7 @@
  * artifacts — no I/O, no MCP, fully unit-testable. Anything numeric an assistant
  * might otherwise "eyeball" across dozens of rows is computed here instead.
  */
+import { SERIES } from "./types.js";
 import type { CmsHistoryFile, Facility, OmegaFile } from "./types.js";
 
 // --- FY2020 operator ranking -------------------------------------------------
@@ -96,7 +97,13 @@ export function fy2020Ranking(omega: OmegaFile) {
 export interface FacilityAggregate {
   facilityCount: number;
   states: string[];
-  starRating: { mean: number | null; ratedCount: number; missingCount: number };
+  starRating: {
+    mean: number | null;
+    ratedCount: number;
+    missingCount: number;
+    /** Facility counts per star (1–5) — so "how many are 1-star?" is never left to eyeballing rows. */
+    distribution: Record<"1" | "2" | "3" | "4" | "5", number>;
+  };
   staffingHprd: { mean: number | null; reportedCount: number; missingCount: number };
   occupancy: OccupancyResult;
 }
@@ -128,6 +135,8 @@ export function occupancyOf(facilities: Facility[]): OccupancyResult {
 export function aggregateFacilities(facilities: Facility[]): FacilityAggregate {
   const rated = facilities.filter((f) => f.overallRating !== null);
   const staffed = facilities.filter((f) => f.totalNurseHprd !== null);
+  const distribution = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 } as FacilityAggregate["starRating"]["distribution"];
+  for (const f of rated) distribution[String(f.overallRating) as keyof typeof distribution]++;
   return {
     facilityCount: facilities.length,
     states: [...new Set(facilities.map((f) => f.state))].sort(),
@@ -135,6 +144,7 @@ export function aggregateFacilities(facilities: Facility[]): FacilityAggregate {
       mean: rated.length ? round2(mean(rated.map((f) => f.overallRating!))) : null,
       ratedCount: rated.length,
       missingCount: facilities.length - rated.length,
+      distribution,
     },
     staffingHprd: {
       mean: staffed.length ? round2(mean(staffed.map((f) => f.totalNurseHprd!))) : null,
@@ -170,56 +180,108 @@ export function staffingBelowBenchmark(
   };
 }
 
-// --- Star-rating trend ---------------------------------------------------------
+// --- Trends over archived snapshots --------------------------------------------
 
-export interface StarTrend {
+export interface MetricTrend {
+  metric: string;
   fromSnapshot: string;
   toSnapshot: string;
   method: string;
   panelSize: number;
   excludedCount: number;
-  meanFrom: number | null;
-  meanMid: number | null;
-  meanTo: number | null;
+  from: number | null;
+  mid: number | null;
+  to: number | null;
   delta: number | null;
   direction: "improved" | "declined" | "flat" | null;
 }
 
+const PANEL_METHOD =
+  "Constant panel: facilities attributed to the group today that report the metric in both endpoint snapshots. Chain membership is as-of the current file; historical membership is not published by CMS, so pre-membership values attribute to the current chain.";
+
 /**
- * Constant-panel trend: facilities currently attributed to the operator that have a
- * rating in BOTH endpoint snapshots. Membership is as-of today (CMS does not publish
- * historical chain membership), so ratings from before a facility joined/left the
- * chain are attributed to it — recorded in `method` for the caller to disclose.
+ * Shared constant-panel machinery. `higherIsBetter` decides which sign of delta
+ * counts as "improved"; `flatBand` is the |delta| below which we refuse to call a
+ * direction (avoids narrating noise as movement).
  */
-export function starTrend(
+function panelTrend(
+  metricName: string,
   facilities: Facility[],
   history: CmsHistoryFile,
+  seriesIndex: number,
+  flatBand: number,
+  reduce: (panel: Facility[], id: string) => number | null,
   fromId = "2024-07",
   midId = "2025-07",
   toId = "2026-07",
-): StarTrend {
-  const panel = facilities.filter((f) => {
-    const rec = history.ratings[f.ccn];
-    return rec !== undefined && rec[fromId] !== undefined && rec[toId] !== undefined;
-  });
-  const vals = (id: string) =>
-    panel.map((f) => history.ratings[f.ccn]![id]).filter((v): v is number => v !== undefined);
-  const meanFrom = panel.length ? round2(mean(vals(fromId))) : null;
-  const meanTo = panel.length ? round2(mean(vals(toId))) : null;
-  const midVals = vals(midId);
-  const delta = meanFrom !== null && meanTo !== null ? round2(meanTo - meanFrom) : null;
+): MetricTrend {
+  const has = (f: Facility, id: string) => {
+    const v = history.series[f.ccn]?.[id]?.[seriesIndex];
+    return v !== null && v !== undefined;
+  };
+  const panel = facilities.filter((f) => has(f, fromId) && has(f, toId));
+  const from = panel.length ? reduce(panel, fromId) : null;
+  const to = panel.length ? reduce(panel, toId) : null;
+  const midPanel = panel.filter((f) => has(f, midId));
+  const mid = midPanel.length ? reduce(midPanel, midId) : null;
+  const delta = from !== null && to !== null ? round4(to - from) : null;
   return {
+    metric: metricName,
     fromSnapshot: fromId,
     toSnapshot: toId,
-    method: `Constant panel: facilities in the operator's CMS chain today that have an overall rating in both ${fromId} and ${toId} snapshots. Chain membership is as-of the current file; historical membership is not published by CMS.`,
+    method: PANEL_METHOD,
     panelSize: panel.length,
     excludedCount: facilities.length - panel.length,
-    meanFrom,
-    meanMid: midVals.length ? round2(mean(midVals)) : null,
-    meanTo,
+    from,
+    mid,
+    to,
     delta,
-    direction: delta === null ? null : delta > 0.05 ? "improved" : delta < -0.05 ? "declined" : "flat",
+    direction:
+      delta === null ? null : delta > flatBand ? "improved" : delta < -flatBand ? "declined" : "flat",
   };
+}
+
+const seriesVals = (history: CmsHistoryFile, panel: Facility[], id: string, idx: number) =>
+  panel
+    .map((f) => history.series[f.ccn]?.[id]?.[idx])
+    .filter((v): v is number => v !== null && v !== undefined);
+
+/** Mean overall star rating across the panel (1–5). */
+export function starTrend(facilities: Facility[], history: CmsHistoryFile): MetricTrend {
+  const t = panelTrend("Overall star rating (mean)", facilities, history, SERIES.RATING, 0.05, (panel, id) => {
+    const vals = seriesVals(history, panel, id, SERIES.RATING);
+    return vals.length ? round2(mean(vals)) : null;
+  });
+  return t;
+}
+
+/** Mean reported total nurse HPRD across the panel. */
+export function staffingTrend(facilities: Facility[], history: CmsHistoryFile): MetricTrend {
+  return panelTrend("Reported total nurse staffing HPRD (mean)", facilities, history, SERIES.HPRD, 0.05, (panel, id) => {
+    const vals = seriesVals(history, panel, id, SERIES.HPRD);
+    return vals.length ? round2(mean(vals)) : null;
+  });
+}
+
+/** Bed-weighted occupancy across the panel (facilities reporting beds AND census in both endpoints). */
+export function occupancyTrend(facilities: Facility[], history: CmsHistoryFile): MetricTrend {
+  const rate = (panel: Facility[], id: string): number | null => {
+    let beds = 0;
+    let adr = 0;
+    for (const f of panel) {
+      const rec = history.series[f.ccn]?.[id];
+      const b = rec?.[SERIES.BEDS];
+      const a = rec?.[SERIES.ADR];
+      if (b !== null && b !== undefined && b > 0 && a !== null && a !== undefined) {
+        beds += b;
+        adr += a;
+      }
+    }
+    return beds > 0 ? round4(adr / beds) : null;
+  };
+  // Panel gate on ADR presence; the reducer additionally requires beds>0 per snapshot.
+  const t = panelTrend("Bed-weighted occupancy", facilities, history, SERIES.ADR, 0.005, rate);
+  return t;
 }
 
 // --- helpers -------------------------------------------------------------------

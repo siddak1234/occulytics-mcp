@@ -43,6 +43,8 @@ export class Store {
   readonly benchmarks: BenchmarksFile;
 
   private byChain = new Map<string, Facility[]>();
+  private byCcn = new Map<string, Facility>();
+  private operatorByChain = new Map<string, OperatorMapEntry>();
 
   constructor(dataDir: string = findDataDir()) {
     this.omega = loadJson<OmegaFile>(join(dataDir, "curated", "omega-10k.json"));
@@ -58,10 +60,14 @@ export class Store {
     this.benchmarks = loadJson<BenchmarksFile>(join(processed, "benchmarks.json"));
 
     for (const f of this.cms.facilities) {
+      this.byCcn.set(f.ccn, f);
       if (!f.chainName) continue;
       let list = this.byChain.get(f.chainName);
       if (!list) this.byChain.set(f.chainName, (list = []));
       list.push(f);
+    }
+    for (const entry of this.operatorMap) {
+      if (entry.cmsMatch?.chainName) this.operatorByChain.set(entry.cmsMatch.chainName, entry);
     }
   }
 
@@ -79,6 +85,42 @@ export class Store {
       );
     }
     return [];
+  }
+
+  /**
+   * Reverse lookup: which Omega operator (if any) does this facility belong to?
+   * Chain-mapped operators match on chain name; pattern-mapped operators (HHC)
+   * re-apply their recorded predicate. Affiliation, not proof of Omega ownership —
+   * callers must carry that caveat.
+   */
+  operatorForFacility(f: Facility): OperatorMapEntry | null {
+    if (f.chainName) {
+      const byChain = this.operatorByChain.get(f.chainName);
+      if (byChain) return byChain;
+    }
+    for (const entry of this.operatorMap) {
+      const m = entry.cmsMatch;
+      if (!m?.legalNamePattern) continue;
+      if (
+        f.legalName.toUpperCase().includes(m.legalNamePattern.toUpperCase()) &&
+        (!m.stateFilter || f.state === m.stateFilter)
+      ) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
+  /** Facility lookup: exact CCN, else case-insensitive substring on provider name. */
+  searchFacilities(query: string, state?: string): Facility[] {
+    const q = query.trim();
+    if (!q) return [];
+    const byCcn = this.byCcn.get(q);
+    if (byCcn) return state && byCcn.state !== state ? [] : [byCcn];
+    const needle = q.toUpperCase();
+    return this.cms.facilities
+      .filter((f) => f.name.toUpperCase().includes(needle) && (!state || f.state === state))
+      .sort((a, b) => a.state.localeCompare(b.state) || a.name.localeCompare(b.name));
   }
 }
 

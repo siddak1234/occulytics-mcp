@@ -2,9 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  aggregateFacilities,
   fy2020Ranking,
   occupancyOf,
+  occupancyTrend,
   staffingBelowBenchmark,
+  staffingTrend,
   starTrend,
   uniqueByCcn,
 } from "../src/domain/metrics.js";
@@ -106,24 +109,48 @@ describe("staffingBelowBenchmark", () => {
   });
 });
 
-describe("starTrend", () => {
+describe("trends (constant panel over snapshot series)", () => {
+  // Tuple layout: [overallRating, totalNurseHprd, certifiedBeds, avgResidentsPerDay]
   const history: CmsHistoryFile = {
     snapshots: [],
-    ratings: {
-      a: { "2024-07": 2, "2025-07": 3, "2026-07": 4 },
-      b: { "2024-07": 3, "2026-07": 3 },
-      c: { "2026-07": 5 }, // no 2024 rating → excluded from panel
+    series: {
+      a: {
+        "2024-07": [2, 3.0, 100, 80],
+        "2025-07": [3, 3.2, 100, 85],
+        "2026-07": [4, 3.4, 100, 90],
+      },
+      b: {
+        "2024-07": [3, null, 50, 40],
+        "2026-07": [3, 4.0, 50, 45],
+      },
+      c: { "2026-07": [5, 4.5, 60, 55] }, // absent in 2024 → excluded from every panel
     },
   };
   const facilities = [fac({ ccn: "a" }), fac({ ccn: "b" }), fac({ ccn: "c" })];
 
-  it("uses a constant panel of facilities rated at both endpoints", () => {
+  it("starTrend: panel = rated at both endpoints", () => {
     const t = starTrend(facilities, history);
     expect(t.panelSize).toBe(2);
     expect(t.excludedCount).toBe(1);
-    expect(t.meanFrom).toBeCloseTo(2.5, 4);
-    expect(t.meanTo).toBeCloseTo(3.5, 4);
+    expect(t.from).toBeCloseTo(2.5, 4);
+    expect(t.to).toBeCloseTo(3.5, 4);
     expect(t.delta).toBeCloseTo(1.0, 4);
+    expect(t.direction).toBe("improved");
+  });
+
+  it("staffingTrend: facility 'b' (no 2024 HPRD) drops out of the staffing panel", () => {
+    const t = staffingTrend(facilities, history);
+    expect(t.panelSize).toBe(1); // only 'a' has HPRD at both endpoints
+    expect(t.from).toBeCloseTo(3.0, 4);
+    expect(t.to).toBeCloseTo(3.4, 4);
+    expect(t.direction).toBe("improved");
+  });
+
+  it("occupancyTrend: bed-weighted across the panel", () => {
+    const t = occupancyTrend(facilities, history);
+    expect(t.panelSize).toBe(2); // a + b report census at both endpoints
+    expect(t.from).toBeCloseTo(120 / 150, 4);
+    expect(t.to).toBeCloseTo(135 / 150, 4);
     expect(t.direction).toBe("improved");
   });
 
@@ -132,6 +159,19 @@ describe("starTrend", () => {
     expect(t.panelSize).toBe(0);
     expect(t.direction).toBeNull();
     expect(t.delta).toBeNull();
+  });
+});
+
+describe("aggregateFacilities star distribution", () => {
+  it("counts facilities per star so distribution questions are deterministic", () => {
+    const agg = aggregateFacilities([
+      fac({ ccn: "1", overallRating: 1 }),
+      fac({ ccn: "2", overallRating: 1 }),
+      fac({ ccn: "3", overallRating: 5 }),
+      fac({ ccn: "4", overallRating: null }),
+    ]);
+    expect(agg.starRating.distribution).toEqual({ "1": 2, "2": 0, "3": 0, "4": 0, "5": 1 });
+    expect(agg.starRating.ratedCount).toBe(3);
   });
 });
 

@@ -32,6 +32,7 @@ it("exposes the expected tool surface", async () => {
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
     "data_coverage",
+    "find_facility",
     "national_benchmarks",
     "operator_concentration",
     "operator_facilities",
@@ -106,6 +107,54 @@ describe("Q3 — largest operator's star average and two-year direction", () => 
     expect(op.starTrend.fromSnapshot).toBe("2024-07");
     expect(op.starTrend.toSnapshot).toBe("2026-07");
     expect(["improved", "declined", "flat"]).toContain(op.starTrend.direction);
+  });
+});
+
+describe("rephrased-question robustness (beyond the five verbatim questions)", () => {
+  it("'how many of Genesis's facilities are 1-star?' — per-star distribution is server-computed", async () => {
+    const env = await call<any>("operator_metrics", { operators: ["Genesis"] });
+    const dist = env.data.perOperator[0].starRating.distribution;
+    const total = Object.values(dist).reduce((a: number, b: any) => a + b, 0);
+    expect(total).toBe(env.data.perOperator[0].starRating.ratedCount);
+    expect(dist["1"]).toBeGreaterThan(0); // Genesis skews low; exact count drifts monthly
+  });
+
+  it("'how has their occupancy/staffing moved?' — trends exist with real panels", async () => {
+    const env = await call<any>("operator_metrics", { operators: ["CommuniCare"] });
+    const op = env.data.perOperator[0];
+    for (const trend of [op.occupancyTrend, op.staffingTrend]) {
+      expect(trend.panelSize).toBeGreaterThan(50);
+      expect(["improved", "declined", "flat"]).toContain(trend.direction);
+      expect(trend.method).toMatch(/constant panel/i);
+    }
+    expect(op.occupancyTrend.from).toBeGreaterThan(0.4);
+    expect(op.occupancyTrend.to).toBeLessThan(1);
+  });
+
+  it("'what about the portfolio occupancy trend?' — proxy trend on the portfolio roll-up", async () => {
+    const env = await call<any>("portfolio_occupancy", {});
+    expect(env.data.proxyOccupancyTrend.panelSize).toBeGreaterThan(300);
+    expect(["improved", "declined", "flat"]).toContain(env.data.proxyOccupancyTrend.direction);
+  });
+
+  it("'tell me about Maplewood Healthcare Center in WV' — facility drill-down with reverse operator mapping", async () => {
+    const env = await call<any>("find_facility", { query: "Maplewood Healthcare Center", state: "WV" });
+    expect(env.status).toBe("complete");
+    const f = env.data.facilities[0];
+    // Name collision by design: this WV facility is CommuniCare-affiliated, NOT Maplewood Senior Living.
+    expect(f.omegaOperator?.id).toBe("communicare");
+    expect(f.history["2024-07"]).toBeTruthy();
+    expect(env.caveats.join(" ")).toMatch(/does not establish/i);
+  });
+
+  it("facility lookup by exact CCN works and unknown facilities come back unsupported", async () => {
+    const byName = await call<any>("find_facility", { query: "Maplewood Healthcare Center", state: "WV" });
+    const ccn = byName.data.facilities[0].ccn;
+    const byCcn = await call<any>("find_facility", { query: ccn });
+    expect(byCcn.data.facilities[0].name).toBe(byName.data.facilities[0].name);
+
+    const missing = await call<any>("find_facility", { query: "Definitely Not A Real Facility ZZZ" });
+    expect(missing.status).toBe("unsupported");
   });
 });
 
